@@ -1,0 +1,7 @@
+{
+  "leads": {
+    "main": "example-provider/example-model"
+  },
+  "defaultLead": "main",
+  "roles": ["general-purpose", "Explore"]
+}

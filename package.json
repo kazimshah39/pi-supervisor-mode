@@ -1,0 +1,55 @@
+{
+  "name": "pi-supervisor-mode",
+  "version": "0.1.0",
+  "description": "Coordinate background Pi subagents with a dedicated supervisor, optional role policies and one-task mode.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "Kazim Shah (https://github.com/kazimshah39)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kazimshah39/pi-supervisor-mode.git"
+  },
+  "homepage": "https://github.com/kazimshah39/pi-supervisor-mode#readme",
+  "bugs": {
+    "url": "https://github.com/kazimshah39/pi-supervisor-mode/issues"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "pi-coding-agent",
+    "pi-subagents",
+    "delegation",
+    "supervisor"
+  ],
+  "files": [
+    "src/",
+    "CHANGELOG.md",
+    "example.json"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test",
+    "prepublishOnly": "npm run check"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3"
+  }
+}
