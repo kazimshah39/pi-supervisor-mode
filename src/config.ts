@@ -3,7 +3,9 @@ import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 
 export interface Config {
+  toolMode?: 'strict' | 'full';
   leads?: Record<string, string>;
+  leadThinkingLevels?: Record<string, 'off' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max'>;
   defaultLead?: string;
   roles?: string[];
   excludeByLead?: Record<string, string[]>;
@@ -12,6 +14,7 @@ export interface Config {
   resumePins?: Record<string, { model: string; thinking?: string }>;
   escalation?: { role: string; categories: string[]; blockerCategory?: string; priorRoles: string[] };
   instructionsFile?: string;
+  fullInstructionsFile?: string;
   planning?: { skillFile: string; templateFile?: string };
 }
 
@@ -44,7 +47,17 @@ function entries<T>(value: unknown, name: string, parse: (value: unknown, key: s
 export function parseConfig(raw: unknown): Config {
   const input = object(raw, 'config');
   const config: Config = {};
+  if (input.toolMode !== undefined) {
+    if (input.toolMode !== 'strict' && input.toolMode !== 'full') throw new Error('toolMode must be "strict" or "full"');
+    config.toolMode = input.toolMode;
+  }
   if (input.leads !== undefined) config.leads = entries(input.leads, 'leads', (v, k) => model(v, `leads.${alias(k, 'lead alias')}`));
+  if (input.leadThinkingLevels !== undefined) config.leadThinkingLevels = entries(input.leadThinkingLevels, 'leadThinkingLevels', (v, k) => {
+    alias(k, 'leadThinkingLevels key');
+    if (!Object.hasOwn(config.leads ?? {}, k)) throw new Error(`leadThinkingLevels.${k} must name a lead`);
+    if (typeof v !== 'string' || !['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'].includes(v)) throw new Error(`leadThinkingLevels.${k} must be a Pi thinking level`);
+    return v as NonNullable<Config['leadThinkingLevels']>[string];
+  });
   if (input.defaultLead !== undefined) {
     config.defaultLead = alias(string(input.defaultLead, 'defaultLead'), 'defaultLead');
     if (!Object.hasOwn(config.leads ?? {}, config.defaultLead)) throw new Error('defaultLead must name a lead');
@@ -78,6 +91,7 @@ export function parseConfig(raw: unknown): Config {
     config.escalation = result;
   }
   if (input.instructionsFile !== undefined) config.instructionsFile = string(input.instructionsFile, 'instructionsFile');
+  if (input.fullInstructionsFile !== undefined) config.fullInstructionsFile = string(input.fullInstructionsFile, 'fullInstructionsFile');
   if (input.planning !== undefined) {
     const p = object(input.planning, 'planning');
     config.planning = { skillFile: string(p.skillFile, 'planning.skillFile') };
@@ -86,13 +100,13 @@ export function parseConfig(raw: unknown): Config {
   return config;
 }
 
-/** Read only supervisor-mode.json; referenced files are not opened. */
-export function loadConfig(agentDir: string): Config {
+/** Read only supervisor-mode.json; undefined means the file was missing. */
+export function loadConfig(agentDir: string): Config | undefined {
   let contents: string;
   try {
     contents = readFileSync(join(agentDir, 'supervisor-mode.json'), 'utf8');
   } catch (error: unknown) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
     throw error;
   }
   const config = parseConfig(JSON.parse(contents) as unknown);
@@ -102,6 +116,7 @@ export function loadConfig(agentDir: string): Config {
     return isAbsolute(value) ? value : resolve(agentDir, value);
   };
   if (config.instructionsFile !== undefined) config.instructionsFile = path(config.instructionsFile);
+  if (config.fullInstructionsFile !== undefined) config.fullInstructionsFile = path(config.fullInstructionsFile);
   if (config.planning) {
     config.planning.skillFile = path(config.planning.skillFile);
     if (config.planning.templateFile !== undefined) config.planning.templateFile = path(config.planning.templateFile);

@@ -1,7 +1,8 @@
 {
   "leads": {
-    "main": "example-provider/example-model"
+    "opus": "example-provider/example-model"
   },
-  "defaultLead": "main",
+  "defaultLead": "opus",
+  "leadThinkingLevels": { "opus": "high" },
   "roles": ["general-purpose", "Explore"]
 }
